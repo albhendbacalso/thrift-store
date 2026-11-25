@@ -1,21 +1,20 @@
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
+const routes = require('./routes');
+const { errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
 app.use(helmet());
-app.use(
-  cors({
-    origin: (process.env.FRONTEND_ORIGIN || 'http://localhost:5173').split(','),
-  })
-);
+app.use(cors({ origin: process.env.FRONTEND_ORIGIN, credentials: true }));
 app.use(express.json({ limit: '100kb' }));
 
-// Versioned, consistent success envelope
 app.get('/api/v1/health', (req, res) => {
   res.json({ success: true, data: { status: 'ok' }, meta: {} });
 });
+
+app.use('/api/v1', routes);
 
 // Consistent error envelope for unknown routes
 app.use((req, res) => {
@@ -25,5 +24,7 @@ app.use((req, res) => {
     requestId: null,
   });
 });
+
+app.use(errorHandler);
 
 module.exports = app;
