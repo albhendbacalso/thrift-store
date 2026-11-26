@@ -4,6 +4,7 @@ const { AppError } = require('../utils/errors');
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 
 async function listProducts(query) {
+  await productRepo.releaseExpiredHolds();
   const { category, minPrice, maxPrice, page, limit } = query;
 
   // The public catalog shows only items that can still be bought
