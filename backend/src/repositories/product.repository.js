@@ -10,8 +10,9 @@ async function count(filter) {
   return Product.countDocuments(filter);
 }
 
+// Includes the hidden minimum so the offer service can check it
 async function findById(id) {
-  return Product.findById(id);
+  return Product.findById(id).select('+minimumOfferCentavos');
 }
 
 // Atomic claim: succeeds only if the item is free or its hold has expired.
@@ -30,6 +31,15 @@ async function claimProduct(productId, userId, holdExpiresAt) {
   );
 }
 
+// Extends a hold only if this user already holds the item
+async function extendHold(productId, userId, holdExpiresAt) {
+  return Product.findOneAndUpdate(
+    { _id: productId, status: 'held', heldBy: userId },
+    { $set: { holdExpiresAt } },
+    { new: true }
+  );
+}
+
 // Releases a hold only if this user holds it
 async function releaseHold(productId, userId) {
   return Product.updateOne(
@@ -38,7 +48,7 @@ async function releaseHold(productId, userId) {
   );
 }
 
-// Frees every item whose hold has passed its 15 minutes
+// Frees every item whose hold has passed its time limit
 async function releaseExpiredHolds() {
   return Product.updateMany(
     { status: 'held', holdExpiresAt: { $lte: new Date() } },
@@ -46,4 +56,4 @@ async function releaseExpiredHolds() {
   );
 }
 
-module.exports = { findMany, count, findById, claimProduct, releaseHold, releaseExpiredHolds };
+module.exports = { findMany, count, findById, claimProduct, extendHold, releaseHold, releaseExpiredHolds };

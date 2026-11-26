@@ -13,6 +13,7 @@ const productSchema = new mongoose.Schema(
       lengthCm: { type: Number, min: 0 },
       waistCm: { type: Number, min: 0 },
     },
+    minimumOfferCentavos: { type: Number, min: 0, select: false }, // hidden seller minimum
     // Money is always an integer number of centavos (₱850.00 = 85000)
     priceCentavos: {
       type: Number,
@@ -35,6 +36,7 @@ productSchema.set('toJSON', {
   transform: (_doc, ret) => {
     delete ret.__v;
     delete ret.heldBy; // do not expose who is holding an item
+    delete ret.minimumOfferCentavos;
     return ret;
   },
 });

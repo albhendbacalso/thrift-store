@@ -29,6 +29,7 @@ async function listProducts(query) {
 }
 
 async function getProductById(id) {
+  await productRepo.releaseExpiredHolds();
   if (!OBJECT_ID.test(id)) {
     throw new AppError(404, 'PRODUCT_NOT_FOUND', 'Product not found');
   }
