@@ -20,6 +20,7 @@ async function handlePaymongoEvent(event) {
     if (type !== 'checkout_session.payment.paid') return { ignored: true, type };
 
     const sessionId = event.data.attributes.data?.id;
+    if (!sessionId) return { ignored: true, reason: 'no session id' };
     const order = await Order.findOne({ providerCheckoutId: sessionId });
     if (!order) {
       console.error('Webhook for unknown checkout session', sessionId);

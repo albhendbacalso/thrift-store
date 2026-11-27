@@ -61,13 +61,15 @@ class PayMongoProvider extends PaymentProvider {
   }
 
   // Re-fetch the session from PayMongo so we never trust the webhook body alone
-  async getCheckoutSession(checkoutSessionId) {
-    const auth = Buffer.from(`${process.env.PAYMONGO_SECRET_KEY}:`).toString('base64');
+    async getCheckoutSession(checkoutSessionId) {
+    const key = (process.env.PAYMONGO_SECRET_KEY || '').trim();
+    const auth = Buffer.from(`${key}:`).toString('base64');
     const res = await fetch(`https://api.paymongo.com/v1/checkout_sessions/${checkoutSessionId}`, {
       headers: { Authorization: `Basic ${auth}` },
     });
     if (!res.ok) {
-      console.error('PayMongo session fetch failed with status', res.status);
+      const body = await res.text();
+      console.error('PayMongo session fetch failed', res.status, body.slice(0, 300));
       throw new AppError(502, 'PAYMENT_PROVIDER_ERROR', 'Could not verify payment with the provider');
     }
     const json = await res.json();
