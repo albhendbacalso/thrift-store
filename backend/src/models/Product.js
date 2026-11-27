@@ -25,6 +25,7 @@ const productSchema = new mongoose.Schema(
     // Thrift items are one-of-one. Status changes to "held" or "sold" when claimed.
     status: { type: String, enum: PRODUCT_STATUSES, default: 'available' },
     heldBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    soldOrderId: { type: mongoose.Schema.Types.ObjectId, ref: 'Order', default: null },
     holdExpiresAt: { type: Date, default: null },
   },
   { timestamps: true }
