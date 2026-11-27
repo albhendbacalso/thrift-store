@@ -51,7 +51,13 @@ async function addToCart(userId, productId) {
       throw new AppError(409, 'ITEM_SOLD', 'This item has already been sold');
     }
     if (product.heldBy && product.heldBy.equals(userId)) {
-      return toCartView(await loadCart(userId)); // double-click by the same user
+      // Already held by this user (for example, after an accepted offer): add it to the cart
+      await Cart.findOneAndUpdate(
+        { userId },
+        { $push: { items: { product: productId, holdExpiresAt: product.holdExpiresAt } } },
+        { upsert: true, new: true }
+      );
+      return toCartView(await loadCart(userId));
     }
     throw new AppError(409, 'ITEM_ON_HOLD', 'This item is currently held by another customer');
   }
