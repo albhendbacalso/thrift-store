@@ -1,5 +1,7 @@
+
 const { PaymentProvider } = require('./PaymentProvider');
 const { AppError } = require('../utils/errors');
+const { verifyPaymongoSignature } = require('../utils/paymongoSignature');
 
 const API_BASE = 'https://api.paymongo.com/v1';
 
@@ -50,9 +52,26 @@ class PayMongoProvider extends PaymentProvider {
     };
   }
 
-  verifyWebhook() {
-    // Completed in the webhook step
-    throw new AppError(501, 'NOT_IMPLEMENTED', 'Webhook verification is not implemented yet');
+  // Returns the parsed event if the signature is valid, otherwise null
+  verifyWebhook(rawBody, signatureHeader) {
+    if (!Buffer.isBuffer(rawBody)) return null;
+    const ok = verifyPaymongoSignature(rawBody, signatureHeader, process.env.PAYMONGO_WEBHOOK_SECRET);
+    if (!ok) return null;
+    return JSON.parse(rawBody.toString('utf8'));
+  }
+
+  // Re-fetch the session from PayMongo so we never trust the webhook body alone
+  async getCheckoutSession(checkoutSessionId) {
+    const auth = Buffer.from(`${process.env.PAYMONGO_SECRET_KEY}:`).toString('base64');
+    const res = await fetch(`https://api.paymongo.com/v1/checkout_sessions/${checkoutSessionId}`, {
+      headers: { Authorization: `Basic ${auth}` },
+    });
+    if (!res.ok) {
+      console.error('PayMongo session fetch failed with status', res.status);
+      throw new AppError(502, 'PAYMENT_PROVIDER_ERROR', 'Could not verify payment with the provider');
+    }
+    const json = await res.json();
+    return json.data;
   }
 }
 

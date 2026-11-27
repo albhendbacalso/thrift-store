@@ -37,7 +37,7 @@ const orderSchema = new mongoose.Schema(
     totalCentavos: { type: Number, required: true, min: 0 },
     status: {
       type: String,
-      enum: ['pending_payment', 'paid', 'cancelled', 'expired'],
+      enum: ['pending_payment', 'paid', 'cancelled', 'expired','review_required'],
       default: 'pending_payment',
     },
     paymentProvider: { type: String, default: null },

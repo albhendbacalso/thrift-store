@@ -8,8 +8,9 @@ const app = express();
 
 app.use(helmet());
 app.use(cors({ origin: process.env.FRONTEND_ORIGIN, credentials: true }));
+app.use('/api/v1/webhooks', require('./routes/webhook.routes'));
 app.use(express.json({ limit: '100kb' }));
-
+app.use('/api/v1/webhooks', require('./routes/webhook.routes'));
 app.get('/api/v1/health', (req, res) => {
   res.json({ success: true, data: { status: 'ok' }, meta: {} });
 });
