@@ -7,5 +7,6 @@ router.use('/cart', require('./cart.routes'));
 router.use('/checkout', require('./checkout.routes'));
 router.use('/admin', require('./admin.routes'));
 router.use('/', require('./offer.routes'));
+router.use('/ai', require('./ai.routes'));
 
 module.exports = router;
