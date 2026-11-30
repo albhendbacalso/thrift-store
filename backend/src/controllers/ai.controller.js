@@ -10,7 +10,7 @@ async function discover(req, res, next) {
         filters: result.filters,
         results: result.results,
       },
-      meta: { mode: result.mode },
+      meta: { mode: result.mode, aiStatus: result.aiStatus },
     });
   } catch (err) {
     next(err);
