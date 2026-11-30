@@ -1,45 +1,97 @@
-import { useEffect, useState } from 'react';
-import { apiRequest } from './api/client';
-import ProductCard from './components/ProductCard';
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from './context/AuthContext.jsx';
+import { useCart } from './context/CartContext.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import RegisterPage from './pages/RegisterPage.jsx';
+import ProductsPage from './pages/ProductsPage.jsx';
+import ProductDetailPage from './pages/ProductDetailPage.jsx';
+import CartPage from './pages/CartPage.jsx';
+import CheckoutPage from './pages/CheckoutPage.jsx';
 
-export default function App() {
-  const [products, setProducts] = useState([]);
-  const [status, setStatus] = useState('loading');
-  const [error, setError] = useState(null);
+function Header() {
+  const { isAuthenticated, logout } = useAuth();
+  const { itemCount } = useCart();
+  const navigate = useNavigate();
 
-  useEffect(() => {
-    const controller = new AbortController();
-    apiRequest('/products', { signal: controller.signal })
-      .then((json) => {
-        setProducts(json.data);
-        setStatus('ready');
-      })
-      .catch((err) => {
-        if (err.name === 'AbortError') return;
-        setError(`${err.code}: ${err.message}`);
-        setStatus('error');
-      });
-    return () => controller.abort();
-  }, []);
+  function handleLogout() {
+    logout();
+    navigate('/products');
+  }
 
   return (
+    <header>
+      <h1>
+        <Link to="/products">Thrift Store</Link>
+      </h1>
+      <nav aria-label="Main">
+        <NavLink to="/products">Shop</NavLink>
+        {isAuthenticated && (
+          <NavLink to="/cart">
+            Cart{itemCount > 0 ? ` (${itemCount})` : ''}
+          </NavLink>
+        )}
+        {isAuthenticated ? (
+          <button type="button" onClick={handleLogout}>
+            Log out
+          </button>
+        ) : (
+          <NavLink to="/login">Log in</NavLink>
+        )}
+      </nav>
+    </header>
+  );
+}
+
+// Wraps pages that need a logged-in customer (cart, checkout, orders later).
+function RequireAuth({ children }) {
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+  return children;
+}
+
+export default function App() {
+  return (
     <>
-      <header>
-        <h1>Thrift Store</h1>
-      </header>
+      <Header />
       <main>
-        {status === 'loading' && <p>Loading products...</p>}
-        {status === 'error' && <p role="alert">{error}</p>}
-        {status === 'ready' && products.length === 0 && (
-          <p>No items available right now.</p>
-        )}
-        {status === 'ready' && products.length > 0 && (
-          <section className="product-grid" aria-label="Products">
-            {products.map((product) => (
-              <ProductCard key={product._id} product={product} />
-            ))}
-          </section>
-        )}
+        <Routes>
+          <Route path="/" element={<Navigate to="/products" replace />} />
+          <Route path="/products" element={<ProductsPage />} />
+          <Route path="/products/:id" element={<ProductDetailPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route
+            path="/cart"
+            element={
+              <RequireAuth>
+                <CartPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/checkout"
+            element={
+              <RequireAuth>
+                <CheckoutPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <section>
+                <h2>Page not found</h2>
+                <p>
+                  <Link to="/products">Back to the shop</Link>
+                </p>
+              </section>
+            }
+          />
+        </Routes>
       </main>
     </>
   );
