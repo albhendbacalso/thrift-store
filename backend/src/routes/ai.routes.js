@@ -1,3 +1,4 @@
+const { aiLimiter } = require('../middleware/rateLimit');
 const express = require('express');
 const { requireAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
@@ -6,6 +7,6 @@ const { discover } = require('../controllers/ai.controller');
 
 const router = express.Router();
 
-router.post('/discover', requireAuth, validate(discoverSchema), discover);
+router.post('/discover', requireAuth, aiLimiter, validate(discoverSchema), discover);
 
 module.exports = router;
