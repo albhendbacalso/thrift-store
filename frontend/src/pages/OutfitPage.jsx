@@ -7,6 +7,7 @@ import ProductCard from '../components/ProductCard';
 import { formatPeso } from '../utils/currency';
 
 
+
 const STYLE_OPTIONS = [
   { key: 'streetwear', label: 'Streetwear' },
   { key: 'minimalist', label: 'Minimalist' },
@@ -15,13 +16,53 @@ const STYLE_OPTIONS = [
 ];
 
 
+
 const NOTICES = {
   AI_UNAVAILABLE: 'AI styling is unavailable right now. These are keyword matches instead.',
   NO_MATCHES: 'No available items match this style right now. Try another style.',
 };
 
 
+
 const OFFLINE_MESSAGE = 'Outfit suggestions and adding to cart need a connection. Reconnect to continue.';
+
+const STYLE_HELP = 'Type a style or occasion, like minimal, y2k, classic, or street. Anything else shows Streetwear.';
+
+const STYLE_KEYWORDS = {
+  streetwear: ['street', 'streetwear', 'urban', 'hype', 'skate', 'sneaker', 'hip hop', 'hiphop', 'baggy', 'goth', 'dark', 'edgy', 'grunge', 'casual', 'weekend'],
+  minimalist: ['minimal', 'minimalist', 'clean', 'simple', 'neutral', 'basic', 'plain', 'monochrome', 'quiet', 'everyday'],
+  y2k: ['y2k', '2000', 'retro', 'cyber', 'baby tee', 'throwback', 'pop', 'playful', 'bright'],
+  'old-money': ['old money', 'classic', 'preppy', 'tailored', 'elegant', 'formal', 'smart', 'office', 'work', 'luxury', 'heritage', 'date', 'dinner'],
+};
+
+function normalizeStyle(text) {
+  const clean = String(text ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ');
+
+  if (!clean) return null;
+
+  let best = null;
+  let bestScore = 0;
+
+  for (const option of STYLE_OPTIONS) {
+    const keywords = STYLE_KEYWORDS[option.key] || [];
+    const score = keywords.reduce((total, word) => {
+      const pattern = new RegExp(`\\b${word}\\b`);
+      return total + (pattern.test(clean) ? 1 : 0);
+    }, 0);
+
+    if (score > bestScore) {
+      best = option.key;
+      bestScore = score;
+    }
+  }
+
+  return best ?? 'streetwear';
+}
+
 
 
 export default function OutfitPage() {
@@ -30,12 +71,15 @@ export default function OutfitPage() {
   const { isOnline } = useNetworkStatus();
 
 
-  const [style, setStyle] = useState(null);
+
+  const [query, setQuery] = useState('');
+  const [styleLabel, setStyleLabel] = useState(null);
   const [outfit, setOutfit] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [adding, setAdding] = useState(false);
   const [message, setMessage] = useState(null);
+
 
 
   async function loadOutfit(styleKey) {
@@ -46,7 +90,7 @@ export default function OutfitPage() {
     }
 
 
-    setStyle(styleKey);
+
     setLoading(true);
     setError(null);
     setMessage(null);
@@ -57,6 +101,7 @@ export default function OutfitPage() {
         body: { style: styleKey },
       });
       setOutfit(json.data);
+      setStyleLabel(STYLE_OPTIONS.find((option) => option.key === styleKey).label);
     } catch (err) {
       setOutfit(null);
       setError(
@@ -70,9 +115,31 @@ export default function OutfitPage() {
   }
 
 
+
+  // Checks the typed style in the browser first, so unknown styles never reach the API.
+  function handleSubmit(event) {
+    event.preventDefault();
+    if (!isOnline) {
+      setError(OFFLINE_MESSAGE);
+      return;
+    }
+
+    const styleKey = normalizeStyle(query);
+    if (!styleKey) {
+      setOutfit(null);
+      setError(STYLE_HELP);
+      return;
+    }
+
+    loadOutfit(styleKey);
+  }
+
+
+
   // Adds each outfit item to the cart. Each item is held separately by the server.
   async function handleAddOutfit() {
     if (!outfit) return;
+
 
 
     // Holding items needs the server, so block this while offline.
@@ -82,12 +149,15 @@ export default function OutfitPage() {
     }
 
 
+
     setAdding(true);
     setMessage(null);
 
 
+
     const inCart = new Set(cart.items.map((item) => item.product._id));
     const failed = [];
+
 
 
     for (const item of outfit.items) {
@@ -99,6 +169,7 @@ export default function OutfitPage() {
         failed.push(`${item.product.name} (${reason})`);
       }
     }
+
 
 
     setAdding(false);
@@ -113,6 +184,7 @@ export default function OutfitPage() {
   }
 
 
+
   // The total is calculated from the item prices, not from the AI summary.
   const total = outfit
     ? outfit.items.reduce((sum, item) => sum + item.product.priceCentavos, 0)
@@ -122,42 +194,61 @@ export default function OutfitPage() {
     outfit.items.every((item) => cart.items.some((c) => c.product._id === item.product._id));
 
 
+
   return (
     <section className="outfit-page">
       <h2>Build an outfit</h2>
       <p className="cart-note">
-        Pick a style. We suggest a top, bottom, outerwear, and shoes from items in stock.
+        Type a style, like Streetwear or Old money. We suggest a top, bottom, outerwear, and shoes from items in stock.
       </p>
+
 
 
       {!isOnline && <p className="cart-note" role="status">{OFFLINE_MESSAGE}</p>}
 
 
-      <div className="style-buttons" role="group" aria-label="Choose a style">
-        {STYLE_OPTIONS.map((option) => (
-          <button
-            key={option.key}
-            type="button"
-            aria-pressed={style === option.key}
-            onClick={() => loadOutfit(option.key)}
-            disabled={loading || !isOnline}
-            title={!isOnline ? OFFLINE_MESSAGE : undefined}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
+
+      <form className="outfit-form" onSubmit={handleSubmit}>
+        <label htmlFor="outfit-style">Style</label>
+        <input
+          id="outfit-style"
+          type="text"
+          list="outfit-style-options"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="e.g. Streetwear"
+          maxLength={30}
+          autoComplete="off"
+          disabled={loading || !isOnline}
+        />
+        <datalist id="outfit-style-options">
+          {STYLE_OPTIONS.map((option) => (
+            <option key={option.key} value={option.label} />
+          ))}
+        </datalist>
+        <button
+          type="submit"
+          disabled={loading || !isOnline || query.trim() === ''}
+          title={!isOnline ? OFFLINE_MESSAGE : undefined}
+        >
+          {loading ? 'Building...' : 'Build outfit'}
+        </button>
+      </form>
+
 
 
       {loading && <p>Building your outfit...</p>}
       {error && <p role="alert">{error}</p>}
 
 
+
       {outfit && !loading && (
         <div className="outfit-result">
+          {styleLabel && <p className="outfit-style">Style: {styleLabel}</p>}
           {outfit.mode === 'ai' && <p className="ai-badge">AI-Assisted</p>}
           {NOTICES[outfit.aiStatus] && <p role="status">{NOTICES[outfit.aiStatus]}</p>}
           {outfit.summary && <p>{outfit.summary}</p>}
+
 
 
           {outfit.items.length > 0 && (
@@ -173,7 +264,9 @@ export default function OutfitPage() {
               </ul>
 
 
+
               <p className="cart-total">Outfit total: {formatPeso(total)}</p>
+
 
 
               <button
@@ -184,6 +277,7 @@ export default function OutfitPage() {
               >
                 {allInCart ? 'Outfit in your cart' : adding ? 'Adding...' : 'Add outfit to cart'}
               </button>
+
 
 
               {message && (
