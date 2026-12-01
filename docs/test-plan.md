@@ -43,10 +43,10 @@ The run creates test data: one customer account, one pending order, and one prod
 
 | Check | Expected result | Status |
 |---|---|---|
-| Phone 360×800 | No horizontal scroll, bottom nav fully visible | Tested by hand on phone |
-| Phone 390×844 | Two-column product grid, sticky bottom bar | Tested by hand |
-| Phone 412×915 | Cards not stretched | Tested by hand |
-| Desktop 800×600 | Centered layout | Tested by hand |
+| Phone 360×800 | No horizontal scroll, bottom nav fully visible | Checked in Chrome DevTools responsive mode |
+| Phone 390×844 | Two-column product grid, sticky bottom bar | Checked in Chrome DevTools responsive mode |
+| Phone 412×915 | Cards not stretched | Checked in Chrome DevTools responsive mode |
+| Desktop 800×600 | Centered layout | Checked in Chrome DevTools responsive mode |
 | Offline | Banner shows. Cached catalog and cart still work. Checkout, login, and AI are disabled with a message. | Tested on the built app (`npm run build`, `npm run preview`) |
 | Sandbox payment | Test card leads to the success page. Order shows `paid` after the webhook. | Tested live (order status `paid`) |
 | Photo upload | Previews appear. Photo shows on the card and product page. | Tested live |

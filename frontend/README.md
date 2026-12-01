@@ -75,7 +75,7 @@ Layouts target these sizes:
 - 412×915: product cards not stretched.
 - 800×600: centered layout, maximum width 480px on phones and a multi-column grid on wider screens.
 
-Tested in: `<edit this line to list what you actually checked, for example "Chrome DevTools responsive mode at the four sizes above" or "physical phone at 390×844 only">`
+Tested in: Chrome DevTools responsive mode at 360×800, 390×844, 412×915, and 800×600. Not tested on a physical device.
 
 Touch targets are at least 44×44px. Base font size is 16px for inputs and at least 14px elsewhere.
 
