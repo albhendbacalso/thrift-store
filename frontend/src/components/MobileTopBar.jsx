@@ -20,7 +20,7 @@ export default function MobileTopBar() {
 
       <div className="mobile-topbar__actions">
         {isAdmin && (
-          <Link to="/admin/offers" className="mobile-topbar__admin">
+          <Link to="/admin/products" className="mobile-topbar__admin">
             Admin
           </Link>
         )}

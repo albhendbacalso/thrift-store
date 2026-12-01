@@ -12,6 +12,7 @@ import OffersPage from './pages/OffersPage.jsx';
 import AiSearchPage from './pages/AiSearchPage.jsx';
 import OutfitPage from './pages/OutfitPage.jsx';
 import AdminOffersPage from './pages/AdminOffersPage.jsx';
+import AdminProductsPage from './pages/AdminProductsPage.jsx';
 import OrdersPage from './pages/OrdersPage.jsx';
 import OrderDetailPage from './pages/OrderDetailPage.jsx';
 
@@ -45,7 +46,8 @@ function Header() {
         )}
         {isAuthenticated && <NavLink to="/offers">My offers</NavLink>}
         {isAuthenticated && <NavLink to="/orders">My orders</NavLink>}
-        {isAdmin && <NavLink to="/admin/offers">Admin</NavLink>}
+        {isAdmin && <NavLink to="/admin/offers">Admin offers</NavLink>}
+        {isAdmin && <NavLink to="/admin/products">Admin products</NavLink>}
         {isAuthenticated ? (
           <button type="button" onClick={handleLogout}>
             Log out
@@ -167,6 +169,14 @@ export default function App() {
             element={
               <RequireAdmin>
                 <AdminOffersPage />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="/admin/products"
+            element={
+              <RequireAdmin>
+                <AdminProductsPage />
               </RequireAdmin>
             }
           />
