@@ -4,6 +4,7 @@ import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { formatPeso } from '../utils/currency';
+import OfferForm from '../components/OfferForm.jsx';
 
 const AVAILABILITY_LABELS = {
   available: 'Available',
@@ -25,7 +26,7 @@ export default function ProductDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, token } = useAuth();
   const { cart, addItem } = useCart();
 
   const [product, setProduct] = useState(null);
@@ -139,6 +140,17 @@ export default function ProductDetailPage() {
           <Link to="/cart">View cart</Link>
         </p>
       )}
+
+      {product.status === 'available' &&
+        (isAuthenticated ? (
+          <OfferForm product={product} token={token} />
+        ) : (
+          <p>
+            <Link to="/login" state={{ from: location }}>
+              Log in to make an offer
+            </Link>
+          </p>
+        ))}
 
       <dl className="product-detail__facts">
         <dt>Size</dt>

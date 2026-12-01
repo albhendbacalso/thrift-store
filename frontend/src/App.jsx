@@ -8,6 +8,8 @@ import ProductDetailPage from './pages/ProductDetailPage.jsx';
 import CartPage from './pages/CartPage.jsx';
 import CheckoutPage from './pages/CheckoutPage.jsx';
 import PaymentResultPage from './pages/PaymentResultPage.jsx';
+import OffersPage from './pages/OffersPage.jsx';
+import AiSearchPage from './pages/AiSearchPage.jsx';
 
 function Header() {
   const { isAuthenticated, logout } = useAuth();
@@ -26,11 +28,13 @@ function Header() {
       </h1>
       <nav aria-label="Main">
         <NavLink to="/products">Shop</NavLink>
+        {isAuthenticated && <NavLink to="/ai-assistant">Find for me</NavLink>}
         {isAuthenticated && (
           <NavLink to="/cart">
             Cart{itemCount > 0 ? ` (${itemCount})` : ''}
           </NavLink>
         )}
+        {isAuthenticated && <NavLink to="/offers">My offers</NavLink>}
         {isAuthenticated ? (
           <button type="button" onClick={handleLogout}>
             Log out
@@ -43,7 +47,7 @@ function Header() {
   );
 }
 
-// Wraps pages that need a logged-in customer (cart, checkout, orders later).
+// Wraps pages that need a logged-in customer.
 function RequireAuth({ children }) {
   const { isAuthenticated } = useAuth();
   const location = useLocation();
@@ -66,6 +70,14 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route
+            path="/ai-assistant"
+            element={
+              <RequireAuth>
+                <AiSearchPage />
+              </RequireAuth>
+            }
+          />
+          <Route
             path="/cart"
             element={
               <RequireAuth>
@@ -78,6 +90,14 @@ export default function App() {
             element={
               <RequireAuth>
                 <CheckoutPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/offers"
+            element={
+              <RequireAuth>
+                <OffersPage />
               </RequireAuth>
             }
           />
