@@ -88,9 +88,10 @@ async function listOffers(status) {
     .populate('userId', 'name email');
 }
 
-// Claims the item for the buyer and marks the offer accepted
+// Claims the item for the buyer, puts it in their cart at the offer price, and marks the offer accepted
 async function acceptOffer(offer, checkoutPriceCentavos) {
   const checkoutExpiresAt = new Date(Date.now() + CHECKOUT_WINDOW_MINUTES * 60 * 1000);
+
   const current = await productRepo.findById(offer.product);
   if (!current) throw notFound('PRODUCT_NOT_FOUND', 'Product not found');
   if (current.status === 'sold') {
@@ -101,12 +102,6 @@ async function acceptOffer(offer, checkoutPriceCentavos) {
   if (current.status === 'held' && current.heldBy && current.heldBy.equals(offer.userId)) {
     // The buyer already holds this item (for example, it is in their cart): extend the hold
     claimed = await productRepo.extendHold(offer.product, offer.userId, checkoutExpiresAt);
-    if (claimed) {
-      await Cart.updateOne(
-        { userId: offer.userId, 'items.product': offer.product },
-        { $set: { 'items.$.holdExpiresAt': checkoutExpiresAt } }
-      );
-    }
   } else {
     claimed = await productRepo.claimProduct(offer.product, offer.userId, checkoutExpiresAt);
   }
@@ -114,6 +109,18 @@ async function acceptOffer(offer, checkoutPriceCentavos) {
   if (!claimed) {
     throw new AppError(409, 'ITEM_ON_HOLD', 'This item is currently held by another customer');
   }
+
+  // Put the item in the buyer's cart so checkout can pick it up.
+  // Remove any old copy first so the item appears only once.
+  await Cart.updateOne(
+    { userId: offer.userId },
+    { $pull: { items: { product: offer.product } } }
+  );
+  await Cart.updateOne(
+    { userId: offer.userId },
+    { $push: { items: { product: offer.product, holdExpiresAt: checkoutExpiresAt } } },
+    { upsert: true }
+  );
 
   offer.status = 'accepted';
   offer.checkoutPriceCentavos = checkoutPriceCentavos;
@@ -160,8 +167,8 @@ async function adminCounter(offerId, counterAmountCentavos) {
   await expireOffers();
   const offer = await loadOfferOr404(offerId);
   requireState(offer, ['pending']);
-  const product = await loadProductOr404(offer.product.toString());
 
+  const product = await loadProductOr404(offer.product.toString());
   if (counterAmountCentavos <= offer.amountCentavos || counterAmountCentavos >= product.priceCentavos) {
     throw new AppError(
       422,

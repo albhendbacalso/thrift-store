@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const mongoose = require('mongoose');
 const Order = require('../models/Order');
 
@@ -11,6 +12,19 @@ function sendNotFound(req, res) {
     },
     requestId: req.id ?? crypto.randomUUID(),
   });
+}
+
+// Lists the logged-in user's orders, newest first
+async function listMyOrders(req, res, next) {
+  try {
+    const orders = await Order.find({ userId: req.user.id })
+      .sort({ createdAt: -1 })
+      .select('status items totalCentavos createdAt paidAt')
+      .lean();
+    res.json({ success: true, data: orders, meta: {} });
+  } catch (err) {
+    next(err);
+  }
 }
 
 // Returns one order, but only if it belongs to the logged-in user.
@@ -36,4 +50,4 @@ async function getMyOrder(req, res, next) {
   }
 }
 
-module.exports = { getMyOrder };
+module.exports = { listMyOrders, getMyOrder };

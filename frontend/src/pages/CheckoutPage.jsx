@@ -190,7 +190,7 @@ export default function CheckoutPage() {
       <ul className="checkout-summary">
         {cart.items.map((item) => (
           <li key={item.product._id}>
-            {item.product.name} · {formatPeso(item.product.priceCentavos)}
+            {item.product.name} · {formatPeso(item.priceCentavos)}
           </li>
         ))}
       </ul>

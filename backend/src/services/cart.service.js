@@ -1,4 +1,5 @@
 const Cart = require('../models/Cart');
+const Offer = require('../models/Offer');
 const productRepo = require('../repositories/product.repository');
 const { AppError } = require('../utils/errors');
 
@@ -19,18 +20,40 @@ async function loadCart(userId) {
   return Cart.findOne({ userId }).populate('items.product');
 }
 
-// Builds the response. Prices are summed in centavos on the server.
-function toCartView(cart) {
-  const items = (cart?.items ?? [])
-    .filter((item) => item.product) // skip items whose product was deleted
-    .map((item) => ({ product: item.product, holdExpiresAt: item.holdExpiresAt }));
-  const subtotalCentavos = items.reduce((sum, i) => sum + i.product.priceCentavos, 0);
+// Builds the response. Items with an accepted offer use the offer price.
+// Prices are summed in centavos on the server.
+async function toCartView(cart, userId) {
+  const rawItems = (cart?.items ?? []).filter((item) => item.product); // skip deleted products
+  const now = new Date();
+
+  const offers = await Offer.find({
+    userId,
+    status: 'accepted',
+    checkoutExpiresAt: { $gt: now },
+    product: { $in: rawItems.map((item) => item.product._id) },
+  }).select('product checkoutPriceCentavos');
+
+  const offerPriceByProduct = new Map(
+    offers.map((offer) => [String(offer.product), offer.checkoutPriceCentavos])
+  );
+
+  const items = rawItems.map((item) => {
+    const offerPrice = offerPriceByProduct.get(String(item.product._id));
+    return {
+      product: item.product,
+      holdExpiresAt: item.holdExpiresAt,
+      priceCentavos: offerPrice !== undefined ? offerPrice : item.product.priceCentavos,
+      source: offerPrice !== undefined ? 'offer' : 'asking',
+    };
+  });
+
+  const subtotalCentavos = items.reduce((sum, i) => sum + i.priceCentavos, 0);
   return { items, itemCount: items.length, subtotalCentavos };
 }
 
 async function getCart(userId) {
   await sweepExpired();
-  return toCartView(await loadCart(userId));
+  return toCartView(await loadCart(userId), userId);
 }
 
 async function addToCart(userId, productId) {
@@ -38,7 +61,7 @@ async function addToCart(userId, productId) {
 
   const existing = await Cart.findOne({ userId });
   if (existing && existing.items.some((i) => i.product.equals(productId))) {
-    return toCartView(await loadCart(userId)); // already in cart, nothing to change
+    return toCartView(await loadCart(userId), userId); // already in cart, nothing to change
   }
 
   const holdExpiresAt = new Date(Date.now() + HOLD_MINUTES * 60 * 1000);
@@ -57,7 +80,7 @@ async function addToCart(userId, productId) {
         { $push: { items: { product: productId, holdExpiresAt: product.holdExpiresAt } } },
         { upsert: true, returnDocument: 'after' }
       );
-      return toCartView(await loadCart(userId));
+      return toCartView(await loadCart(userId), userId);
     }
     throw new AppError(409, 'ITEM_ON_HOLD', 'This item is currently held by another customer');
   }
@@ -67,8 +90,7 @@ async function addToCart(userId, productId) {
     { $push: { items: { product: productId, holdExpiresAt } } },
     { upsert: true, returnDocument: 'after' }
   );
-
-  return toCartView(await loadCart(userId));
+  return toCartView(await loadCart(userId), userId);
 }
 
 async function removeFromCart(userId, productId) {
@@ -77,7 +99,7 @@ async function removeFromCart(userId, productId) {
   }
   await Cart.updateOne({ userId }, { $pull: { items: { product: productId } } });
   await productRepo.releaseHold(productId, userId);
-  return toCartView(await loadCart(userId));
+  return toCartView(await loadCart(userId), userId);
 }
 
 module.exports = { getCart, addToCart, removeFromCart };

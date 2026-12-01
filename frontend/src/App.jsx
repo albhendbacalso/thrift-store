@@ -11,16 +11,23 @@ import PaymentResultPage from './pages/PaymentResultPage.jsx';
 import OffersPage from './pages/OffersPage.jsx';
 import AiSearchPage from './pages/AiSearchPage.jsx';
 import OutfitPage from './pages/OutfitPage.jsx';
+import AdminOffersPage from './pages/AdminOffersPage.jsx';
+import OrdersPage from './pages/OrdersPage.jsx';
+import OrderDetailPage from './pages/OrderDetailPage.jsx';
+
 
 function Header() {
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthenticated, user, logout } = useAuth();
   const { itemCount } = useCart();
   const navigate = useNavigate();
+  const isAdmin = user?.role === 'admin';
+
 
   function handleLogout() {
     logout();
     navigate('/products');
   }
+
 
   return (
     <header>
@@ -37,6 +44,8 @@ function Header() {
           </NavLink>
         )}
         {isAuthenticated && <NavLink to="/offers">My offers</NavLink>}
+        {isAuthenticated && <NavLink to="/orders">My orders</NavLink>}
+        {isAdmin && <NavLink to="/admin/offers">Admin</NavLink>}
         {isAuthenticated ? (
           <button type="button" onClick={handleLogout}>
             Log out
@@ -49,16 +58,42 @@ function Header() {
   );
 }
 
+
 // Wraps pages that need a logged-in customer.
 function RequireAuth({ children }) {
   const { isAuthenticated } = useAuth();
   const location = useLocation();
+
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
   return children;
 }
+
+
+// Wraps pages that need a logged-in admin.
+function RequireAdmin({ children }) {
+  const { isAuthenticated, user } = useAuth();
+  const location = useLocation();
+
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+  if (user?.role !== 'admin') {
+    return (
+      <section>
+        <h2>Admins only</h2>
+        <p>
+          Your account does not have admin access. <Link to="/products">Back to the shop</Link>
+        </p>
+      </section>
+    );
+  }
+  return children;
+}
+
 
 export default function App() {
   return (
@@ -109,6 +144,30 @@ export default function App() {
               <RequireAuth>
                 <OffersPage />
               </RequireAuth>
+            }
+          />
+          <Route
+            path="/orders"
+            element={
+              <RequireAuth>
+                <OrdersPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/orders/:id"
+            element={
+              <RequireAuth>
+                <OrderDetailPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/admin/offers"
+            element={
+              <RequireAdmin>
+                <AdminOffersPage />
+              </RequireAdmin>
             }
           />
           <Route

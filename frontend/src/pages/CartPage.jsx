@@ -80,7 +80,7 @@ export default function CartPage() {
             <div className="cart-item__info">
               <Link to={`/products/${item.product._id}`}>{item.product.name}</Link>
               <p className="cart-item__meta">
-                Size {item.product.size} · {formatPeso(item.product.priceCentavos)}
+                Size {item.product.size} · {formatPeso(item.priceCentavos)}
               </p>
               <HoldTimer expiresAt={item.holdExpiresAt} onExpire={refresh} />
             </div>
