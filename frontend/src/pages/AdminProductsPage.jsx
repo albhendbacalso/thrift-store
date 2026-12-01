@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext.jsx';
 import { formatPeso } from '../utils/currency';
+import { fileToCompressedDataUrl, MAX_PHOTOS } from '../utils/images';
 import './AdminProductsPage.css';
 
 const CATEGORIES = ['tops', 'bottoms', 'outerwear', 'dresses', 'accessories', 'shoes'];
@@ -15,16 +16,7 @@ const EMPTY_FORM = {
   size: '',
   condition: 'good',
   price: '',
-  imageText: '',
 };
-
-// One photo link per line, empty lines removed
-function parseImageText(text) {
-  return text
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean);
-}
 
 function describeError(err) {
   if (Array.isArray(err.details) && err.details.length > 0) {
@@ -33,16 +25,82 @@ function describeError(err) {
   return err.message;
 }
 
+// Lets the admin choose photos from the phone or computer, then shows previews
+function PhotoPicker({ inputId, photos, onChange, onMessage, disabled }) {
+  const [reading, setReading] = useState(false);
+
+  async function handleFiles(e) {
+    const files = Array.from(e.target.files || []);
+    e.target.value = ''; // lets the same file be chosen again later
+    if (files.length === 0) return;
+
+    const room = MAX_PHOTOS - photos.length;
+    if (room <= 0) {
+      onMessage(`You can add up to ${MAX_PHOTOS} photos.`);
+      return;
+    }
+
+    setReading(true);
+    onMessage(null);
+    try {
+      const added = [];
+      for (const file of files.slice(0, room)) {
+        added.push(await fileToCompressedDataUrl(file));
+      }
+      onChange([...photos, ...added]);
+      if (files.length > room) {
+        onMessage(`Only ${room} more photo(s) fit. You can add up to ${MAX_PHOTOS} per product.`);
+      }
+    } catch (err) {
+      onMessage(err.message);
+    } finally {
+      setReading(false);
+    }
+  }
+
+  return (
+    <div className="photo-picker">
+      <label htmlFor={inputId}>Photos (up to {MAX_PHOTOS})</label>
+      <input
+        id={inputId}
+        type="file"
+        accept="image/*"
+        multiple
+        onChange={handleFiles}
+        disabled={disabled || reading || photos.length >= MAX_PHOTOS}
+      />
+      {reading && <p>Preparing photos...</p>}
+      {photos.length > 0 && (
+        <ul className="photo-picker__list">
+          {photos.map((src, index) => (
+            <li key={index}>
+              <img src={src} alt={`Photo ${index + 1}`} />
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onChange(photos.filter((_, i) => i !== index))}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export default function AdminProductsPage() {
   const { token } = useAuth();
   const [products, setProducts] = useState([]);
   const [loadError, setLoadError] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [createPhotos, setCreatePhotos] = useState([]);
   const [formError, setFormError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
   const [editingId, setEditingId] = useState(null);
-  const [editText, setEditText] = useState('');
+  const [editPhotos, setEditPhotos] = useState([]);
   const [editError, setEditError] = useState(null);
 
   const loadProducts = useCallback(
@@ -100,10 +158,11 @@ export default function AdminProductsPage() {
           size: form.size.trim(),
           condition: form.condition,
           priceCentavos: Math.round(pesos * 100),
-          imageUrls: parseImageText(form.imageText),
+          imageUrls: createPhotos,
         },
       });
       setForm(EMPTY_FORM);
+      setCreatePhotos([]);
       setMessage('Product added.');
       await loadProducts();
     } catch (err) {
@@ -115,19 +174,19 @@ export default function AdminProductsPage() {
 
   function startEdit(product) {
     setEditingId(product._id);
-    setEditText((product.imageUrls || []).join('\n'));
+    setEditPhotos(product.imageUrls || []);
     setEditError(null);
     setMessage(null);
   }
 
-  async function saveImages(productId) {
+  async function savePhotos(productId) {
     setEditError(null);
     setMessage(null);
     try {
       await apiRequest(`/admin/products/${productId}`, {
         method: 'PATCH',
         token,
-        body: { imageUrls: parseImageText(editText) },
+        body: { imageUrls: editPhotos },
       });
       setEditingId(null);
       setMessage('Photos saved.');
@@ -202,16 +261,13 @@ export default function AdminProductsPage() {
           />
         </div>
 
-        <div className="field">
-          <label htmlFor="p-images">Photo links (one per line, https://, up to 5)</label>
-          <textarea
-            id="p-images"
-            rows={4}
-            placeholder="https://i.ibb.co/example/photo.jpg"
-            value={form.imageText}
-            onChange={(e) => updateForm('imageText', e.target.value)}
-          />
-        </div>
+        <PhotoPicker
+          inputId="p-photos"
+          photos={createPhotos}
+          onChange={setCreatePhotos}
+          onMessage={setFormError}
+          disabled={saving}
+        />
 
         {formError && <p role="alert">{formError}</p>}
         <button type="submit" disabled={saving}>
@@ -244,15 +300,14 @@ export default function AdminProductsPage() {
 
             {editingId === product._id && (
               <div>
-                <label htmlFor={`edit-${product._id}`}>Photo links (one per line)</label>
-                <textarea
-                  id={`edit-${product._id}`}
-                  rows={4}
-                  value={editText}
-                  onChange={(e) => setEditText(e.target.value)}
+                <PhotoPicker
+                  inputId={`edit-photos-${product._id}`}
+                  photos={editPhotos}
+                  onChange={setEditPhotos}
+                  onMessage={setEditError}
                 />
                 {editError && <p role="alert">{editError}</p>}
-                <button type="button" onClick={() => saveImages(product._id)}>
+                <button type="button" onClick={() => savePhotos(product._id)}>
                   Save photos
                 </button>{' '}
                 <button type="button" onClick={() => setEditingId(null)}>

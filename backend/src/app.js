@@ -18,6 +18,7 @@ app.use(cors({ origin: process.env.FRONTEND_ORIGIN, credentials: true }));
 app.use('/api/v1/webhooks', require('./routes/webhook.routes'));
 
 
+app.use('/api/v1/admin/products', express.json({ limit: '3mb' }));
 app.use(express.json({ limit: '100kb' }));
 
 

@@ -2,18 +2,19 @@ const { z } = require('zod');
 const { CATEGORIES, CONDITIONS } = require('../utils/constants');
 
 const MIN_PRICE_CENTAVOS = 2000; // PayMongo's minimum line item is ₱20
+const MAX_PHOTO_CHARS = 400000; // about 300 KB of JPEG data after the browser resizes it
 
-const imageUrl = z
+const JPEG_DATA_URL = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+const HTTPS_URL = /^https:\/\/\S+$/;
+
+// Uploaded photos arrive as JPEG data URLs. Older https links are still accepted.
+const photo = z
   .string()
-  .trim()
-  .max(500)
-  .refine((value) => {
-    try {
-      return new URL(value).protocol === 'https:';
-    } catch {
-      return false;
-    }
-  }, 'Each photo must be a full https:// link');
+  .max(MAX_PHOTO_CHARS, 'A photo is too large. Try a smaller image.')
+  .refine(
+    (value) => JPEG_DATA_URL.test(value) || HTTPS_URL.test(value),
+    'Photos must be uploaded images'
+  );
 
 const productFields = z.object({
   name: z.string().trim().min(2).max(120),
@@ -26,7 +27,7 @@ const productFields = z.object({
     .int()
     .min(MIN_PRICE_CENTAVOS, 'Price must be at least ₱20.00')
     .max(100000000),
-  imageUrls: z.array(imageUrl).max(5, 'You can add up to 5 photos'),
+  imageUrls: z.array(photo).max(5, 'You can add up to 5 photos'),
 });
 
 const createProductSchema = productFields;

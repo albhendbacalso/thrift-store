@@ -38,3 +38,28 @@
   border: 1px solid #cfc7bb;
   border-radius: 8px;
 }
+
+.photo-picker {
+  margin: 12px 0;
+}
+
+.photo-picker__list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.photo-picker__list li {
+  width: 96px;
+}
+
+.photo-picker__list img {
+  display: block;
+  width: 96px;
+  height: 128px;
+  object-fit: cover;
+  border-radius: 6px;
+}
