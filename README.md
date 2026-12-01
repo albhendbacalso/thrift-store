@@ -80,7 +80,7 @@ Layouts are designed for 360×800, 390×844, 412×915, and 800×600.
 
 | Category       | Score | Minimum |
 |----------------|-------|---------|
-| Performance    | 97    | 75      |
+| Performance | 96 | 75      |
 | Accessibility  | 100   | 85      |
 | Best Practices | 100   | 85      |
 | SEO            | 92    | 80      |

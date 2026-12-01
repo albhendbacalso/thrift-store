@@ -83,7 +83,7 @@ Touch targets are at least 44×44px. Base font size is 16px for inputs and at le
 
 | Category | Score | Minimum |
 |---|---|---|
-| Performance | 97 | 75 |
+| Performance | 96 | 75 |
 | Accessibility | 100 | 85 |
 | Best Practices | 100 | 85 |
 | SEO | 92 | 80 |
