@@ -1,0 +1,83 @@
+/* Base text and touch targets */
+body {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--color-accent);
+}
+
+header a {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+header nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+header nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 15px;
+}
+
+input,
+select,
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--color-text);
+  background: #ffffff;
+  border: 1px solid #d8d0c6;
+  border-radius: var(--radius);
+}
+
+/* Product photos: fixed 3:4 shape, cropped to fit */
+.product-card img,
+.product-detail img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+}
+
+.product-card__name {
+  font-size: 15px;
+}
+
+.product-card__meta {
+  font-size: 14px;
+}
+
+.product-card__price {
+  font-size: 15px;
+}
+
+/* Outfit items: grid of cards instead of one giant column */
+.outfit-list {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+/* Checkout: give the shipping form its full width (max 420px) */
+.checkout-page .auth-page {
+  width: 100%;
+  max-width: 420px;
+  margin: 0;
+}
+
+.checkout-page button[type='submit'] {
+  width: 100%;
+}

@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useNetworkStatus } from '../context/NetworkStatusContext.jsx';
+
+
+const OFFLINE_MESSAGE = 'Login needs a connection. Reconnect to log in.';
+
 
 function messageFor(err) {
   if (err.code === 'INVALID_CREDENTIALS') return 'Email or password is incorrect.';
@@ -8,17 +13,21 @@ function messageFor(err) {
   return err.message;
 }
 
+
 export default function LoginPage() {
   const { login } = useAuth();
+  const { isOnline } = useNetworkStatus();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname || '/products';
+
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+
 
   function validate() {
     const next = {};
@@ -27,12 +36,23 @@ export default function LoginPage() {
     return next;
   }
 
+
   async function handleSubmit(e) {
     e.preventDefault();
+
+
+    // Never send credentials while offline.
+    if (!isOnline) {
+      setFormError(OFFLINE_MESSAGE);
+      return;
+    }
+
+
     const next = validate();
     setFieldErrors(next);
     setFormError(null);
     if (Object.keys(next).length > 0) return;
+
 
     setSubmitting(true);
     try {
@@ -44,9 +64,15 @@ export default function LoginPage() {
     }
   }
 
+
   return (
     <section className="auth-page">
       <h2>Log in</h2>
+
+
+      {!isOnline && <p className="cart-note" role="status">{OFFLINE_MESSAGE}</p>}
+
+
       <form onSubmit={handleSubmit} noValidate>
         <div className="field">
           <label htmlFor="email">Email</label>
@@ -64,6 +90,7 @@ export default function LoginPage() {
           )}
         </div>
 
+
         <div className="field">
           <label htmlFor="password">Password</label>
           <input
@@ -80,12 +107,19 @@ export default function LoginPage() {
           )}
         </div>
 
+
         {formError && <p role="alert">{formError}</p>}
 
-        <button type="submit" disabled={submitting}>
+
+        <button
+          type="submit"
+          disabled={submitting || !isOnline}
+          title={!isOnline ? OFFLINE_MESSAGE : undefined}
+        >
           {submitting ? 'Logging in...' : 'Log in'}
         </button>
       </form>
+
 
       <p className="auth-page__switch">
         No account yet? <Link to="/register">Create one</Link>

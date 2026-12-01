@@ -25,7 +25,7 @@ function Header() {
   return (
     <header>
       <h1>
-        <Link to="/products">Thrift Store</Link>
+        <Link to="/products">UKAYVERSE</Link>
       </h1>
       <nav aria-label="Main">
         <NavLink to="/products">Shop</NavLink>

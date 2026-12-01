@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
+import { useNetworkStatus } from '../context/NetworkStatusContext.jsx';
 import { formatPeso } from '../utils/currency';
+
 
 const FIELDS = [
   { key: 'fullName', label: 'Full name', autoComplete: 'name' },
@@ -14,7 +16,9 @@ const FIELDS = [
   { key: 'postalCode', label: 'Postal code', autoComplete: 'postal-code' },
 ];
 
+
 const FIELD_KEYS = FIELDS.map((field) => field.key);
+
 
 const EMPTY_ADDRESS = {
   fullName: '',
@@ -25,49 +29,65 @@ const EMPTY_ADDRESS = {
   postalCode: '',
 };
 
+
+const OFFLINE_MESSAGE = 'Checkout is unavailable offline. Reconnect to pay.';
+
+
 // These rules match backend/src/validators/checkout.validator.js.
 function validate(address) {
   const errors = {};
+
 
   const name = address.fullName.trim();
   if (name.length < 2) errors.fullName = 'Full name must be at least 2 characters.';
   else if (name.length > 100) errors.fullName = 'Full name must be 100 characters or fewer.';
 
+
   if (!/^[0-9+()\-\s]{7,20}$/.test(address.phone.trim())) {
     errors.phone = 'Enter a valid phone number (7 to 20 digits).';
   }
+
 
   const line = address.addressLine.trim();
   if (line.length < 5) errors.addressLine = 'Address must be at least 5 characters.';
   else if (line.length > 200) errors.addressLine = 'Address must be 200 characters or fewer.';
 
+
   const city = address.city.trim();
   if (city.length < 2) errors.city = 'City must be at least 2 characters.';
   else if (city.length > 100) errors.city = 'City must be 100 characters or fewer.';
+
 
   const province = address.province.trim();
   if (province.length < 2) errors.province = 'Province must be at least 2 characters.';
   else if (province.length > 100) errors.province = 'Province must be 100 characters or fewer.';
 
+
   if (!/^\d{4}$/.test(address.postalCode.trim())) {
     errors.postalCode = 'Postal code must be exactly 4 digits.';
   }
 
+
   return errors;
 }
+
 
 export default function CheckoutPage() {
   const { token } = useAuth();
   const { cart, loading } = useCart();
+  const { isOnline } = useNetworkStatus();
+
 
   const [address, setAddress] = useState(EMPTY_ADDRESS);
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
+
   // One key per checkout attempt. A double tap or a retry after a network
   // error reuses this key, so the server cannot create two orders.
   const [idempotencyKey] = useState(() => crypto.randomUUID());
+
 
   function updateField(key, value) {
     setAddress((prev) => ({ ...prev, [key]: value }));
@@ -80,14 +100,24 @@ export default function CheckoutPage() {
     });
   }
 
+
   async function handleSubmit(e) {
     e.preventDefault();
     if (submitting) return;
+
+
+    // Never start a payment while offline.
+    if (!isOnline) {
+      setFormError(OFFLINE_MESSAGE);
+      return;
+    }
+
 
     const errors = validate(address);
     setFieldErrors(errors);
     setFormError(null);
     if (Object.keys(errors).length > 0) return;
+
 
     setSubmitting(true);
     try {
@@ -95,12 +125,14 @@ export default function CheckoutPage() {
         Object.entries(address).map(([key, value]) => [key, value.trim()])
       );
 
+
       const json = await apiRequest('/checkout', {
         method: 'POST',
         token,
         idempotencyKey,
         body: { shippingAddress },
       });
+
 
       // The server returns the PayMongo link. The page only redirects.
       const checkoutUrl = json.data.checkoutUrl ?? json.data.order?.checkoutUrl;
@@ -131,9 +163,11 @@ export default function CheckoutPage() {
     }
   }
 
+
   if (loading && cart.items.length === 0) {
     return <p>Loading your cart...</p>;
   }
+
 
   if (cart.items.length === 0) {
     return (
@@ -147,9 +181,11 @@ export default function CheckoutPage() {
     );
   }
 
+
   return (
     <section className="checkout-page">
       <h2>Checkout</h2>
+
 
       <ul className="checkout-summary">
         {cart.items.map((item) => (
@@ -163,8 +199,13 @@ export default function CheckoutPage() {
         Your items are held while you pay. Prices are confirmed by the server.
       </p>
 
+
+      {!isOnline && <p className="cart-note" role="status">{OFFLINE_MESSAGE}</p>}
+
+
       <form className="auth-page" onSubmit={handleSubmit} noValidate>
         <h3>Shipping address</h3>
+
 
         {FIELDS.map((field) => {
           const errorId = `${field.key}-error`;
@@ -189,9 +230,15 @@ export default function CheckoutPage() {
           );
         })}
 
+
         {formError && <p role="alert">{formError}</p>}
 
-        <button type="submit" disabled={submitting}>
+
+        <button
+          type="submit"
+          disabled={submitting || !isOnline}
+          title={!isOnline ? OFFLINE_MESSAGE : undefined}
+        >
           {submitting ? 'Opening payment...' : 'Pay now'}
         </button>
       </form>

@@ -1,0 +1,67 @@
+/* Fixed container for the offline banner and the bottom nav */
+.bottom-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
+}
+
+/* Hidden on desktop, shown on phones */
+.bottom-nav {
+  display: none;
+  background: #ffffff;
+  border-top: 1px solid #e4dcd2;
+}
+
+.bottom-nav ul {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bottom-nav__link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  font-size: 14px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.bottom-nav__link.active {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.bottom-nav__badge {
+  margin-left: 4px;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .bottom-nav {
+    display: block;
+  }
+
+  /* On phones, hide the desktop header but keep the new top bar */
+  #root header:not(.mobile-topbar) {
+    display: none;
+  }
+
+  /* Keep page content from hiding behind the bottom bar */
+  body {
+    padding-bottom: 72px;
+  }
+}

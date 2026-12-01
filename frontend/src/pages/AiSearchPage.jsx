@@ -1,15 +1,22 @@
 import { useState } from 'react';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useNetworkStatus } from '../context/NetworkStatusContext.jsx';
 import ProductCard from '../components/ProductCard';
+
 
 const MIN_LENGTH = 2;
 const MAX_LENGTH = 200;
+
+
+const OFFLINE_MESSAGE = 'AI search is unavailable offline. Reconnect to search.';
+
 
 const STATUS_NOTICES = {
   AI_UNAVAILABLE: 'AI ranking is unavailable right now. These are keyword matches instead.',
   NO_MATCHES: 'No available items match that request. Try different words.',
 };
+
 
 function messageFor(err) {
   if (err.code === 'RATE_LIMITED') return 'Too many searches. Please wait a minute and try again.';
@@ -17,8 +24,11 @@ function messageFor(err) {
   return err.message;
 }
 
+
 export default function AiSearchPage() {
   const { token } = useAuth();
+  const { isOnline } = useNetworkStatus();
+
 
   const [query, setQuery] = useState('');
   const [fieldError, setFieldError] = useState(null);
@@ -26,9 +36,18 @@ export default function AiSearchPage() {
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
 
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError(null);
+
+
+    // Never call the AI endpoint while offline.
+    if (!isOnline) {
+      setError(OFFLINE_MESSAGE);
+      return;
+    }
+
 
     const text = query.trim();
     if (text.length < MIN_LENGTH) {
@@ -41,6 +60,7 @@ export default function AiSearchPage() {
     }
     setFieldError(null);
 
+
     setSearching(true);
     try {
       const json = await apiRequest('/ai/discover', {
@@ -48,7 +68,6 @@ export default function AiSearchPage() {
         token,
         body: { query: text },
       });
-      setResult(json.data);
       setResult({ ...json.data, meta: json.meta });
     } catch (err) {
       setError(messageFor(err));
@@ -58,8 +77,10 @@ export default function AiSearchPage() {
     }
   }
 
+
   const notice = result?.meta?.aiStatus ? STATUS_NOTICES[result.meta.aiStatus] : null;
   const isAi = result?.meta?.mode === 'ai';
+
 
   return (
     <section className="ai-page">
@@ -67,6 +88,10 @@ export default function AiSearchPage() {
       <p className="cart-note">
         Describe a style or occasion, such as "something cozy for a cold day" or "tops under 500."
       </p>
+
+
+      {!isOnline && <p className="cart-note" role="status">{OFFLINE_MESSAGE}</p>}
+
 
       <form onSubmit={handleSubmit} noValidate>
         <div className="field">
@@ -85,17 +110,25 @@ export default function AiSearchPage() {
           )}
         </div>
 
-        <button type="submit" disabled={searching}>
+
+        <button
+          type="submit"
+          disabled={searching || !isOnline}
+          title={!isOnline ? OFFLINE_MESSAGE : undefined}
+        >
           {searching ? 'Searching...' : 'Search'}
         </button>
       </form>
 
+
       {error && <p role="alert">{error}</p>}
+
 
       {result && (
         <div className="ai-results">
           {isAi && <p className="ai-badge">AI-Assisted</p>}
           {notice && <p role="status">{notice}</p>}
+
 
           {result.results.length > 0 && (
             <ul className="product-grid ai-grid">
