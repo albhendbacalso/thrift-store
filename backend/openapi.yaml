@@ -689,7 +689,14 @@ components:
         data:
           type: object
           properties:
-            orderId: { type: string }
-            status: { type: string, example: pending_payment }
+            order:
+              type: object
+              properties:
+                _id: { type: string }
+                status: { type: string, example: pending_payment }
+                totalCentavos: { type: integer, example: 39900 }
             checkoutUrl: { type: string, format: uri }
-            totalCentavos: { type: integer, example: 39900 }
+        meta:
+          type: object
+          properties:
+            idempotentReplay: { type: boolean, example: false }

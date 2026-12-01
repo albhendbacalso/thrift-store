@@ -1,0 +1,17 @@
+{
+  "id": "ukayverse-environment-example",
+  "name": "UKAYVERSE (example)",
+  "values": [
+    { "key": "baseUrl", "value": "https://thrift-store-api-jv55.onrender.com", "enabled": true },
+    { "key": "customerEmail", "value": "customer@example.com", "enabled": true },
+    { "key": "customerPassword", "value": "replace-with-test-password", "enabled": true },
+    { "key": "adminEmail", "value": "admin@example.com", "enabled": true },
+    { "key": "adminPassword", "value": "replace-with-test-password", "enabled": true },
+    { "key": "customerToken", "value": "", "enabled": true },
+    { "key": "adminToken", "value": "", "enabled": true },
+    { "key": "productId", "value": "", "enabled": true },
+    { "key": "orderId", "value": "", "enabled": true },
+    { "key": "newProductId", "value": "", "enabled": true }
+  ],
+  "_postman_variable_scope": "environment"
+}
