@@ -73,7 +73,7 @@ async function handlePaymongoEvent(event) {
     const updated = await Order.findOneAndUpdate(
       { _id: order._id, status: 'pending_payment' },
       { status: 'paid', paidAt: new Date() },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!updated) return { alreadyProcessed: true };
 

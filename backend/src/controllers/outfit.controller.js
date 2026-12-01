@@ -18,7 +18,7 @@ async function createOutfit(req, res, next) {
             },
           ],
         },
-        requestId: req.id ?? null,
+        requestId: req.id ?? crypto.randomUUID(),
       });
     }
 

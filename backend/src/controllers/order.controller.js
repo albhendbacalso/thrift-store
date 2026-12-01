@@ -9,7 +9,7 @@ function sendNotFound(req, res) {
       message: 'Order not found.',
       details: null,
     },
-    requestId: req.id ?? null,
+    requestId: req.id ?? crypto.randomUUID(),
   });
 }
 

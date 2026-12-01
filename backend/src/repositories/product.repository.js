@@ -27,7 +27,7 @@ async function claimProduct(productId, userId, holdExpiresAt) {
       ],
     },
     { $set: { status: 'held', heldBy: userId, holdExpiresAt } },
-    { new: true }
+    { returnDocument: 'after' }
   );
 }
 
@@ -36,7 +36,7 @@ async function extendHold(productId, userId, holdExpiresAt) {
   return Product.findOneAndUpdate(
     { _id: productId, status: 'held', heldBy: userId },
     { $set: { holdExpiresAt } },
-    { new: true }
+    { returnDocument: 'after' }
   );
 }
 

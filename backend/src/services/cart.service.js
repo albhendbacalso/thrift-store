@@ -55,7 +55,7 @@ async function addToCart(userId, productId) {
       await Cart.findOneAndUpdate(
         { userId },
         { $push: { items: { product: productId, holdExpiresAt: product.holdExpiresAt } } },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       );
       return toCartView(await loadCart(userId));
     }
@@ -65,7 +65,7 @@ async function addToCart(userId, productId) {
   await Cart.findOneAndUpdate(
     { userId },
     { $push: { items: { product: productId, holdExpiresAt } } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
 
   return toCartView(await loadCart(userId));
