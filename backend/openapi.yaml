@@ -1,0 +1,695 @@
+openapi: 3.0.3
+info:
+  title: UKAYVERSE API
+  version: 1.0.0
+  description: >
+    Thrift store API. Money is always integer centavos. Success responses use
+    { success, data, meta }. Errors use { success: false, error: { code, message, details }, requestId }.
+servers:
+  - url: https://thrift-store-api-jv55.onrender.com
+    description: Production (Render)
+  - url: http://localhost:4000
+    description: Local development
+tags:
+  - name: Auth
+  - name: Products
+  - name: Cart
+  - name: Offers
+  - name: Checkout
+  - name: Orders
+  - name: AI
+  - name: Outfits
+  - name: Webhooks
+  - name: Admin
+
+paths:
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a customer account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, minLength: 8, maxLength: 72 }
+      responses:
+        '201':
+          description: Account created
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in and receive a JWT (valid 1 hour)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: Logged in. data.token holds the JWT.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/products:
+    get:
+      tags: [Products]
+      summary: List available products
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [tops, bottoms, outerwear, dresses, accessories, shoes]
+        - name: minPrice
+          in: query
+          schema: { type: integer, minimum: 0 }
+          description: Minimum price in centavos
+        - name: maxPrice
+          in: query
+          schema: { type: integer, minimum: 0 }
+          description: Maximum price in centavos
+      responses:
+        '200':
+          description: Available products
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /api/v1/products/{productId}:
+    get:
+      tags: [Products]
+      summary: Get one product
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '200':
+          description: The product
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/products/{productId}/offers:
+    post:
+      tags: [Offers]
+      summary: Make an offer on a product
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amountCentavos]
+              properties:
+                amountCentavos: { type: integer, minimum: 1 }
+      responses:
+        '201':
+          description: Offer created (status pending)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /api/v1/offers/mine:
+    get:
+      tags: [Offers]
+      summary: List the signed-in customer's offers
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The customer's offers
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/offers/{offerId}/accept-counter:
+    post:
+      tags: [Offers]
+      summary: Customer accepts a counter-offer
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+      responses:
+        '200':
+          description: Counter accepted. The item is in the cart at the offer price for 30 minutes.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/cart:
+    get:
+      tags: [Cart]
+      summary: Get the signed-in customer's cart
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Cart items, holds, and subtotal in centavos
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/cart/items:
+    post:
+      tags: [Cart]
+      summary: Add a product to the cart (15-minute hold)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productId]
+              properties:
+                productId: { type: string }
+      responses:
+        '200':
+          description: Item added and held
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/cart/items/{productId}:
+    delete:
+      tags: [Cart]
+      summary: Remove an item from the cart and release its hold
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '200':
+          description: Item removed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/checkout:
+    post:
+      tags: [Checkout]
+      summary: Create a PayMongo checkout session for the cart
+      description: Send a new Idempotency-Key for each checkout attempt. Retrying with the same key returns the original order.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shippingAddress]
+              properties:
+                shippingAddress:
+                  type: object
+                  required: [fullName, phone, addressLine, city, province, postalCode]
+                  properties:
+                    fullName: { type: string, minLength: 2, maxLength: 100 }
+                    phone: { type: string, pattern: '^[0-9+()\-\s]{7,20}$' }
+                    addressLine: { type: string, minLength: 5, maxLength: 200 }
+                    city: { type: string, minLength: 2, maxLength: 100 }
+                    province: { type: string, minLength: 2, maxLength: 100 }
+                    postalCode: { type: string, pattern: '^\d{4}$' }
+      responses:
+        '201':
+          description: Order created in pending_payment. data.checkoutUrl opens PayMongo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /api/v1/orders:
+    get:
+      tags: [Orders]
+      summary: List the signed-in customer's orders
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Orders, newest first
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/orders/{orderId}:
+    get:
+      tags: [Orders]
+      summary: Get one order (owner only)
+      description: The payment success page uses this endpoint to read the order status. The frontend never marks an order paid.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: The order
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/webhooks/paymongo:
+    post:
+      tags: [Webhooks]
+      summary: PayMongo webhook receiver
+      description: Verifies the Paymongo-Signature header against the raw body. Idempotent by event ID. Only checkout_session.payment.paid marks an order paid, and only after the amount matches PayMongo.
+      parameters:
+        - name: Paymongo-Signature
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Received (includes duplicate or alreadyProcessed flags when applicable)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/ai/discover:
+    post:
+      tags: [AI]
+      summary: Find items by style or occasion (Gemini, keyword fallback)
+      description: Results come from database records. If Gemini fails, the response is HTTP 200 with keyword results and meta.aiStatus AI_UNAVAILABLE.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: { type: string, minLength: 2, maxLength: 200 }
+      responses:
+        '200':
+          description: Matched products with reasons. Labeled AI-Assisted in the UI.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/outfits:
+    post:
+      tags: [Outfits]
+      summary: Build a 4-piece outfit for a style (AI-assisted)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [style]
+              properties:
+                style:
+                  type: string
+                  enum: [streetwear, minimalist, y2k, old-money]
+      responses:
+        '200':
+          description: Outfit with one item per slot (tops, bottoms, outerwear, shoes)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /api/v1/admin/offers:
+    get:
+      tags: [Admin]
+      summary: List offers (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, countered, accepted, rejected, expired]
+      responses:
+        '200':
+          description: Offers
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/admin/offers/{offerId}/accept:
+    post:
+      tags: [Admin]
+      summary: Accept an offer (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+      responses:
+        '200':
+          description: Offer accepted. Checkout window is 30 minutes.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/admin/offers/{offerId}/reject:
+    post:
+      tags: [Admin]
+      summary: Reject an offer (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+      responses:
+        '200':
+          description: Offer rejected
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/admin/offers/{offerId}/counter:
+    post:
+      tags: [Admin]
+      summary: Counter an offer (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OfferId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [counterAmountCentavos]
+              properties:
+                counterAmountCentavos: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Counter sent
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /api/v1/admin/products:
+    get:
+      tags: [Admin]
+      summary: List all products including sold and held (admin)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: All products, newest first
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Admin]
+      summary: Create a product with up to 5 photos (admin)
+      description: Each photo is a JPEG data URL (compressed in the browser) or an https URL, at most 400000 characters each.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductInput'
+      responses:
+        '201':
+          description: Product created
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /api/v1/admin/products/{productId}:
+    patch:
+      tags: [Admin]
+      summary: Update a product (admin, partial update)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductPatch'
+      responses:
+        '200':
+          description: Product updated
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{8,100}$'
+    ProductId:
+      name: productId
+      in: path
+      required: true
+      schema: { type: string }
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      schema: { type: string }
+    OfferId:
+      name: offerId
+      in: path
+      required: true
+      schema: { type: string }
+
+  responses:
+    BadRequest:
+      description: Missing required header (for example IDEMPOTENCY_KEY_REQUIRED)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Missing or invalid token (UNAUTHENTICATED, INVALID_TOKEN, INVALID_CREDENTIALS)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Signed in but not allowed (FORBIDDEN)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: State or stock conflict (for example ITEM_ON_HOLD, ITEM_SOLD, CART_EMPTY, EMAIL_TAKEN)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ValidationFailed:
+      description: Validation failed (VALIDATION_FAILED with field details)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TooManyRequests:
+      description: Rate limit reached (429)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        success: { type: boolean, example: false }
+        error:
+          type: object
+          properties:
+            code: { type: string, example: VALIDATION_FAILED }
+            message: { type: string }
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: { type: string }
+                  message: { type: string }
+        requestId: { type: string }
+
+    Product:
+      type: object
+      properties:
+        _id: { type: string }
+        name: { type: string, example: Floral Blouse }
+        description: { type: string }
+        category:
+          type: string
+          enum: [tops, bottoms, outerwear, dresses, accessories, shoes]
+        size: { type: string, example: S }
+        condition:
+          type: string
+          enum: [excellent, good, fair]
+        priceCentavos: { type: integer, example: 35000 }
+        imageUrls:
+          type: array
+          maxItems: 5
+          items: { type: string }
+        status:
+          type: string
+          enum: [available, held, sold]
+        holdExpiresAt: { type: string, format: date-time, nullable: true }
+        measurements:
+          type: object
+          properties:
+            chestCm: { type: number }
+            lengthCm: { type: number }
+            waistCm: { type: number }
+
+    ProductInput:
+      type: object
+      required: [name, category, size, condition, priceCentavos]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        description: { type: string, maxLength: 2000 }
+        category:
+          type: string
+          enum: [tops, bottoms, outerwear, dresses, accessories, shoes]
+        size: { type: string, minLength: 1, maxLength: 20 }
+        condition:
+          type: string
+          enum: [excellent, good, fair]
+        priceCentavos: { type: integer, minimum: 2000, maximum: 100000000 }
+        imageUrls:
+          type: array
+          maxItems: 5
+          items: { type: string, maxLength: 400000 }
+
+    ProductPatch:
+      type: object
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        description: { type: string, maxLength: 2000 }
+        category:
+          type: string
+          enum: [tops, bottoms, outerwear, dresses, accessories, shoes]
+        size: { type: string, minLength: 1, maxLength: 20 }
+        condition:
+          type: string
+          enum: [excellent, good, fair]
+        priceCentavos: { type: integer, minimum: 2000, maximum: 100000000 }
+        imageUrls:
+          type: array
+          maxItems: 5
+          items: { type: string, maxLength: 400000 }
+
+    CheckoutResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data:
+          type: object
+          properties:
+            orderId: { type: string }
+            status: { type: string, example: pending_payment }
+            checkoutUrl: { type: string, format: uri }
+            totalCentavos: { type: integer, example: 39900 }

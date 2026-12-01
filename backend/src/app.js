@@ -20,6 +20,7 @@ app.use('/api/v1/webhooks', require('./routes/webhook.routes'));
 
 app.use('/api/v1/admin/products', express.json({ limit: '3mb' }));
 app.use(express.json({ limit: '100kb' }));
+app.use('/api-docs', require('./config/swagger'));
 
 
 app.get('/api/v1/health', (req, res) => {
