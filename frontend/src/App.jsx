@@ -7,6 +7,7 @@ import ProductsPage from './pages/ProductsPage.jsx';
 import ProductDetailPage from './pages/ProductDetailPage.jsx';
 import CartPage from './pages/CartPage.jsx';
 import CheckoutPage from './pages/CheckoutPage.jsx';
+import PaymentResultPage from './pages/PaymentResultPage.jsx';
 
 function Header() {
   const { isAuthenticated, logout } = useAuth();
@@ -77,6 +78,22 @@ export default function App() {
             element={
               <RequireAuth>
                 <CheckoutPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/payment/success"
+            element={
+              <RequireAuth>
+                <PaymentResultPage variant="success" />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/payment/cancelled"
+            element={
+              <RequireAuth>
+                <PaymentResultPage variant="cancelled" />
               </RequireAuth>
             }
           />

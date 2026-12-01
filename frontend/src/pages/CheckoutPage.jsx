@@ -14,6 +14,8 @@ const FIELDS = [
   { key: 'postalCode', label: 'Postal code', autoComplete: 'postal-code' },
 ];
 
+const FIELD_KEYS = FIELDS.map((field) => field.key);
+
 const EMPTY_ADDRESS = {
   fullName: '',
   phone: '',
@@ -23,18 +25,34 @@ const EMPTY_ADDRESS = {
   postalCode: '',
 };
 
+// These rules match backend/src/validators/checkout.validator.js.
 function validate(address) {
   const errors = {};
-  if (!address.fullName.trim()) errors.fullName = 'Full name is required.';
+
+  const name = address.fullName.trim();
+  if (name.length < 2) errors.fullName = 'Full name must be at least 2 characters.';
+  else if (name.length > 100) errors.fullName = 'Full name must be 100 characters or fewer.';
+
   if (!/^[0-9+()\-\s]{7,20}$/.test(address.phone.trim())) {
-    errors.phone = 'Enter a valid phone number.';
+    errors.phone = 'Enter a valid phone number (7 to 20 digits).';
   }
-  if (!address.addressLine.trim()) errors.addressLine = 'Address is required.';
-  if (!address.city.trim()) errors.city = 'City is required.';
-  if (!address.province.trim()) errors.province = 'Province is required.';
+
+  const line = address.addressLine.trim();
+  if (line.length < 5) errors.addressLine = 'Address must be at least 5 characters.';
+  else if (line.length > 200) errors.addressLine = 'Address must be 200 characters or fewer.';
+
+  const city = address.city.trim();
+  if (city.length < 2) errors.city = 'City must be at least 2 characters.';
+  else if (city.length > 100) errors.city = 'City must be 100 characters or fewer.';
+
+  const province = address.province.trim();
+  if (province.length < 2) errors.province = 'Province must be at least 2 characters.';
+  else if (province.length > 100) errors.province = 'Province must be 100 characters or fewer.';
+
   if (!/^\d{4}$/.test(address.postalCode.trim())) {
-    errors.postalCode = 'Postal code must be 4 digits.';
+    errors.postalCode = 'Postal code must be exactly 4 digits.';
   }
+
   return errors;
 }
 
@@ -53,6 +71,13 @@ export default function CheckoutPage() {
 
   function updateField(key, value) {
     setAddress((prev) => ({ ...prev, [key]: value }));
+    // Clear the error for this field as soon as the user edits it.
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   }
 
   async function handleSubmit(e) {
@@ -84,11 +109,24 @@ export default function CheckoutPage() {
       }
       window.location.href = checkoutUrl;
     } catch (err) {
-      setFormError(
-        err.code === 'UNAUTHENTICATED'
-          ? 'Your session has expired. Please log in again.'
-          : err.message
-      );
+      if (err.code === 'VALIDATION_FAILED' && Array.isArray(err.details)) {
+        // Show each server error under its matching field.
+        const serverErrors = {};
+        for (const detail of err.details) {
+          const key = String(detail.field || '').replace('shippingAddress.', '');
+          if (FIELD_KEYS.includes(key)) {
+            serverErrors[key] = 'Please correct this field.';
+          }
+        }
+        setFieldErrors(serverErrors);
+        setFormError('Please check the highlighted fields.');
+      } else {
+        setFormError(
+          err.code === 'UNAUTHENTICATED'
+            ? 'Your session has expired. Please log in again.'
+            : err.message
+        );
+      }
       setSubmitting(false);
     }
   }
