@@ -10,6 +10,7 @@ import CheckoutPage from './pages/CheckoutPage.jsx';
 import PaymentResultPage from './pages/PaymentResultPage.jsx';
 import OffersPage from './pages/OffersPage.jsx';
 import AiSearchPage from './pages/AiSearchPage.jsx';
+import OutfitPage from './pages/OutfitPage.jsx';
 
 function Header() {
   const { isAuthenticated, logout } = useAuth();
@@ -29,6 +30,7 @@ function Header() {
       <nav aria-label="Main">
         <NavLink to="/products">Shop</NavLink>
         {isAuthenticated && <NavLink to="/ai-assistant">Find for me</NavLink>}
+        {isAuthenticated && <NavLink to="/outfits">Outfits</NavLink>}
         {isAuthenticated && (
           <NavLink to="/cart">
             Cart{itemCount > 0 ? ` (${itemCount})` : ''}
@@ -74,6 +76,14 @@ export default function App() {
             element={
               <RequireAuth>
                 <AiSearchPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/outfits"
+            element={
+              <RequireAuth>
+                <OutfitPage />
               </RequireAuth>
             }
           />

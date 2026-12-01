@@ -8,4 +8,5 @@ router.use('/orders', require('./order.routes'));
 router.use('/admin', require('./admin.routes'));
 router.use('/', require('./offer.routes'));
 router.use('/ai', require('./ai.routes'));
+router.use('/outfits', require('./outfit.routes'));
 module.exports = router;

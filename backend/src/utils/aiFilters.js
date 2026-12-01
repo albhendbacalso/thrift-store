@@ -4,6 +4,7 @@ const CATEGORY_WORDS = {
   outerwear: ['jacket', 'coat', 'outerwear', 'trench'],
   dresses: ['dress', 'dresses'],
   accessories: ['belt', 'accessory', 'accessories', 'bag', 'scarf'],
+  shoes: ['shoe', 'shoes', 'sneaker', 'sneakers', 'boots', 'heels', 'sandals', 'loafers'],
 };
 
 const STOPWORDS = new Set([
