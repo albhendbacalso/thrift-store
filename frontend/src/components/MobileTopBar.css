@@ -34,3 +34,16 @@
     text-decoration: none;
   }
 }
+.mobile-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mobile-topbar__admin {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 600;
+  color: var(--color-accent);
+}

@@ -65,3 +65,20 @@
     padding-bottom: 72px;
   }
 }
+.bottom-nav__badge {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--color-accent);
+  color: #ffffff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.bottom-nav a {
+  font-size: 12px;
+  text-align: center;
+}

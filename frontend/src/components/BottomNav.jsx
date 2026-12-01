@@ -3,9 +3,11 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import './BottomNav.css';
 
+
 export default function BottomNav() {
   const { isAuthenticated } = useAuth();
   const { itemCount } = useCart();
+
 
   const links = isAuthenticated
     ? [
@@ -14,11 +16,13 @@ export default function BottomNav() {
         { to: '/outfits', label: 'Outfits' },
         { to: '/cart', label: 'Cart', badge: itemCount },
         { to: '/offers', label: 'Offers' },
+        { to: '/orders', label: 'Orders' },
       ]
     : [
         { to: '/products', label: 'Shop' },
         { to: '/login', label: 'Log in' },
       ];
+
 
   return (
     <nav className="bottom-nav" aria-label="Main">
